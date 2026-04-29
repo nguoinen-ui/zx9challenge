@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zx9Challenge - 100 chai</title>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Roboto, sans-serif;
+        }
+        
+        /* BACKGROUND với logo đằng sau */
+        body {
+            position: relative;
+            background-image: url('https://i.ibb.co/sdN755K8/z7766473574236-0826ab20606797f8bf7b00b710a0179d.jpg'); /* Link ảnh của bạn */
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        /* LỚP PHỦ TRẮNG MỜ - giúp thấy logo đằng sau */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.98); /* 0.75 = mờ vừa, thấy rõ logo */
+            backdrop-filter: blur(2px); /* mờ nhẹ cho đẹp */
+            z-index: -1;
+        }
+        
+        /* BẢNG CHÍNH - trong suốt hơn */
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.92); /* trong suốt 92% */
+            border-radius: 32px;
+            padding: 24px;
+            box-shadow: 0 20px 35px -12px rgba(0,0,0,0.2);
+            backdrop-filter: blur(2px);
+        }
+        
+        h1 {
+            font-size: 2rem;
+            color: #1e7e34;
+            text-align: center;
+        }
+        
+        .sub {
+            color: #2c6e3c;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        
+        .progress-section {
+            background: rgba(241, 243, 244, 0.9);
+            border-radius: 40px;
+            padding: 16px;
+            margin-bottom: 30px;
+        }
+        
+        .goal-stats {
+            display: flex;
+            justify-content: space-between;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+        
+        .progress-bar-bg {
+            background-color: #e0e0e0;
+            border-radius: 60px;
+            height: 30px;
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            width: 0%;
+            height: 100%;
+            background: linear-gradient(90deg, #2b9348, #80b918);
+            border-radius: 60px;
+            transition: width 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            padding-right: 12px;
+            color: white;
+            font-weight: bold;
+        }
+        
+        .member-list {
+            margin: 20px 0;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            max-height: 450px;
+            overflow-y: auto;
+        }
+        
+        .member-card {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 12px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+            border: 1px solid rgba(255,255,255,0.5);
+        }
+        
+        .avatar {
+            width: 55px;
+            height: 55px;
+            border-radius: 50%;
+            overflow: hidden;
+            background: #2b9348;
+            flex-shrink: 0;
+        }
+        
+        .avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .member-info {
+            flex: 1;
+        }
+        
+        .member-name {
+            font-weight: bold;
+            font-size: 1rem;
+        }
+        
+        .member-input {
+            display: flex;
+            gap: 8px;
+            margin-top: 6px;
+        }
+        
+        .member-input input {
+            width: 70px;
+            padding: 5px;
+            text-align: center;
+            border: 1px solid #ddd;
+            border-radius: 20px;
+        }
+        
+        .member-input button {
+            background: #2b9348;
+            color: white;
+            border: none;
+            border-radius: 20px;
+            padding: 5px 12px;
+            cursor: pointer;
+        }
+        
+        .sold-badge {
+            background: rgba(216, 243, 220, 0.9);
+            padding: 6px 12px;
+            border-radius: 40px;
+            font-weight: bold;
+            font-size: 14px;
+        }
+        
+        .delete-btn {
+            background: none;
+            border: none;
+            font-size: 1.2rem;
+            cursor: pointer;
+            padding: 5px;
+        }
+        
+        .add-member {
+            background: rgba(249, 249, 251, 0.95);
+            border-radius: 20px;
+            padding: 16px;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin: 20px 0;
+        }
+        
+        .add-member input {
+            padding: 10px;
+            border-radius: 30px;
+            border: 1px solid #ccc;
+            flex: 1;
+        }
+        
+        .add-member input[type="file"] {
+            flex: 0.6;
+        }
+        
+        .btn-primary {
+            background: #2c7a4d;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 30px;
+            cursor: pointer;
+        }
+        
+        .btn-reset {
+            background: rgba(255, 240, 219, 0.95);
+            color: #b45309;
+            width: 100%;
+            margin-top: 16px;
+            padding: 10px;
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+        }
+        
+        .online-status {
+            background: rgba(232, 245, 233, 0.95);
+            padding: 8px;
+            border-radius: 20px;
+            text-align: center;
+            margin-bottom: 16px;
+            font-size: 12px;
+        }
+        
+        footer {
+            text-align: center;
+            margin-top: 20px;
+            font-size: 11px;
+            color: #679267;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>🧴 Zx9Challenge</h1>
+    <div class="sub">🎯 Mục tiêu: 100 chai nước rửa bát</div>
+
+    <div class="online-status" id="onlineStatus">🔄 Đang kết nối...</div>
+
+    <div class="progress-section">
+        <div class="goal-stats">
+            <span>📊 Tiến độ</span>
+            <span id="totalSoldDisplay">0 / 100 chai</span>
+        </div>
+        <div class="progress-bar-bg">
+            <div class="progress-fill" id="progressFill">0%</div>
+        </div>
+        <div id="targetMessage" style="text-align:center; margin-top:10px; font-weight:bold;"></div>
+    </div>
+
+    <div id="memberListContainer" class="member-list">
+        <div style="text-align:center; padding: 20px;">⏳ Đang tải...</div>
+    </div>
+
+    <div class="add-member">
+        <input type="text" id="newMemberName" placeholder="👤 Tên của bạn">
+        <input type="file" id="avatarFile" accept="image/png, image/jpeg, image/jpg">
+        <button id="addMemberBtn" class="btn-primary">➕ Tham gia</button>
+    </div>
+    
+    <button id="resetDataBtn" class="btn-reset">🗑️ Xóa toàn bộ</button>
+    
+</div>
+
+<script>
+    // ========== FIREBASE CONFIG CỦA BẠN ==========
+    const firebaseConfig = {
+        apiKey: "AIzaSyAf0TC4KQ54mY3P8RVIHN1TyvCudBsfyBs",
+        authDomain: "zx9challenge.firebaseapp.com",
+        databaseURL: "https://zx9challenge-default-rtdb.asia-southeast1.firebasedatabase.app",
+        projectId: "zx9challenge",
+        storageBucket: "zx9challenge.firebasestorage.app",
+        messagingSenderId: "261079017730",
+        appId: "1:261079017730:web:f962cb7ab62794da347a1b",
+        measurementId: "G-3TPHPZGMS8"
+    };
+    // ============================================
+    
+    const IMGBB_API_KEY = "77505431c60d40f858f2b789a838da03";
+    
+    firebase.initializeApp(firebaseConfig);
+    const database = firebase.database();
+    const membersRef = database.ref('members');
+    
+    let membersData = {};
+    
+    database.ref('.info/connected').on('value', (snap) => {
+        const statusDiv = document.getElementById('onlineStatus');
+        if (snap.val() === true) {
+            statusDiv.innerHTML = '✅ Đã kết nối realtime - Dữ liệu tự động cập nhật';
+            statusDiv.style.background = '#d4edda';
+        } else {
+            statusDiv.innerHTML = '⚠️ Mất kết nối, đang thử lại...';
+            statusDiv.style.background = '#fff3cd';
+        }
+    });
+    
+    membersRef.on('value', (snapshot) => {
+        membersData = snapshot.val() || {};
+        updateUI();
+    });
+    
+    function updateUI() {
+        const members = Object.values(membersData);
+        const total = members.reduce((sum, m) => sum + (Number(m.sold) || 0), 0);
+        const percent = Math.min(100, (total / 100) * 100);
+        
+        document.getElementById('progressFill').style.width = percent + '%';
+        document.getElementById('progressFill').innerHTML = Math.floor(percent) + '%';
+        document.getElementById('totalSoldDisplay').innerHTML = `${total} / 100 chai`;
+        
+        const msg = document.getElementById('targetMessage');
+        if (total >= 100) {
+            msg.innerHTML = '🎉 CHÚC MỪNG! ĐÃ ĐẠT 100 CHAI 🎉';
+        } else {
+            msg.innerHTML = `📦 Còn ${100 - total} chai nữa`;
+        }
+        
+        renderMemberList(members);
+    }
+    
+    function renderMemberList(members) {
+        const container = document.getElementById('memberListContainer');
+        container.innerHTML = '';
+        
+        if (members.length === 0) {
+            container.innerHTML = '<div style="text-align:center; padding: 20px;">👋 Chưa có thành viên nào. Hãy tham gia!</div>';
+            return;
+        }
+        
+        members.sort((a, b) => (b.sold || 0) - (a.sold || 0));
+        
+        members.forEach((member) => {
+            const id = Object.keys(membersData).find(key => membersData[key] === member);
+            const div = document.createElement('div');
+            div.className = 'member-card';
+            
+            let avatarHtml = '';
+            if (member.avatar) {
+                avatarHtml = `<img src="${member.avatar}" onerror="this.src='https://ui-avatars.com/api/?name=${encodeURIComponent(member.name)}&background=2b9348&color=fff&size=55&rounded=true'">`;
+            } else {
+                avatarHtml = `<img src="https://ui-avatars.com/api/?name=${encodeURIComponent(member.name)}&background=2b9348&color=fff&size=55&rounded=true" alt="${member.name}">`;
+            }
+            
+            div.innerHTML = `
+                <div class="avatar">${avatarHtml}</div>
+                <div class="member-info">
+                    <div class="member-name">${escapeHtml(member.name)}</div>
+                    <div class="member-input">
+                        <input type="number" id="input_${id}" value="${member.sold || 0}" min="0">
+                        <button onclick="updateSold('${id}')">Cập nhật</button>
+                    </div>
+                </div>
+                <div class="sold-badge">🧴 ${member.sold || 0}</div>
+                <button class="delete-btn" onclick="deleteMember('${id}')">🗑️</button>
+            `;
+            container.appendChild(div);
+        });
+    }
+    
+    window.updateSold = async function(id) {
+        const input = document.querySelector(`#input_${id}`);
+        if (!input) return;
+        let newVal = parseInt(input.value);
+        if (isNaN(newVal)) newVal = 0;
+        await membersRef.child(id).update({ sold: newVal });
+    };
+    
+    window.deleteMember = async function(id) {
+        if (confirm("Xóa thành viên này?")) {
+            await membersRef.child(id).remove();
+        }
+    };
+    
+    async function uploadImage(file) {
+        const formData = new FormData();
+        formData.append('image', file);
+        
+        const response = await fetch(`https://api.imgbb.com/1/upload?key=${IMGBB_API_KEY}`, {
+            method: 'POST',
+            body: formData
+        });
+        const data = await response.json();
+        if (data.success) {
+            return data.data.url;
+        }
+        throw new Error("Upload ảnh thất bại");
+    }
+    
+    document.getElementById('addMemberBtn').onclick = async function() {
+        const name = document.getElementById('newMemberName').value.trim();
+        if (!name) {
+            alert("Vui lòng nhập tên!");
+            return;
+        }
+        
+        const exists = Object.values(membersData).some(m => m.name === name);
+        if (exists) {
+            alert("Tên này đã có! Hãy cập nhật số chai ở trên.");
+            return;
+        }
+        
+        let avatarUrl = null;
+        const avatarFile = document.getElementById('avatarFile').files[0];
+        
+        if (avatarFile) {
+            try {
+                const btn = document.getElementById('addMemberBtn');
+                btn.innerText = "⏳ Đang upload ảnh...";
+                btn.disabled = true;
+                
+                avatarUrl = await uploadImage(avatarFile);
+                
+                btn.innerText = "➕ Tham gia";
+                btn.disabled = false;
+            } catch(e) {
+                alert("Lỗi upload ảnh: " + e.message + "\nBạn sẽ tham gia không có ảnh.");
+            }
+        }
+        
+        const newId = Date.now().toString();
+        await membersRef.child(newId).set({
+            name: name,
+            sold: 0,
+            avatar: avatarUrl
+        });
+        
+        document.getElementById('newMemberName').value = '';
+        document.getElementById('avatarFile').value = '';
+        alert(`🎉 Chào mừng ${name} đã tham gia!`);
+    };
+    
+    document.getElementById('resetDataBtn').onclick = async function() {
+        if (confirm("Xóa TOÀN BỘ dữ liệu?")) {
+            await membersRef.set({});
+            alert("Đã xóa!");
+        }
+    };
+    
+    function escapeHtml(str) {
+        if (!str) return '';
+        return str.replace(/[&<>]/g, function(m) {
+            if (m === '&') return '&amp;';
+            if (m === '<') return '&lt;';
+            if (m === '>') return '&gt;';
+            return m;
+        });
+    }
+</script>
+</body>
+</html>
